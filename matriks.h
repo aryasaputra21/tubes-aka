@@ -14,8 +14,8 @@ struct Matriks {
 Matriks buatMatriks(int n);
 Matriks tambahMatriks(Matriks A, Matriks B);
 Matriks kurangMatriks(Matriks A, Matriks B);
-Matriks kaliStandar(Matriks A, Matriks B);
-Matriks kaliStrassen(Matriks A, Matriks B);
+Matriks kaliMatriksIteratif(Matriks A, Matriks B);
+Matriks kaliMatriksRekursif(Matriks A, Matriks B);
 Matriks bacaDataset(string namaFile, int n);
 
 #endif
