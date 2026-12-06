@@ -1,6 +1,16 @@
 #include "matriks.h"
 #include <iostream>
 
+Matriks buatMatriks(int n) {
+    Matriks M;
+    M.n = n;
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            M.data[i][j] = 0;
+        }
+    }
+    return M;
+}
 
 Matriks tambahMatriks(Matriks A, Matriks B) {
     Matriks C;
@@ -26,17 +36,6 @@ Matriks kurangMatriks(Matriks A, Matriks B) {
     }
 
     return C;
-}
-
-Matriks buatMatriks(int n) {
-    Matriks M;
-    M.n = n;
-    for (int i = 0; i < n; i++) {
-        for (int j = 0; j < n; j++) {
-            M.data[i][j] = 0;
-        }
-    }
-    return M;
 }
 
 Matriks kaliMatriksIteratif(Matriks A, Matriks B) {
