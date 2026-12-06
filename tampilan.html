@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tubes AKA</title>
+    <link rel="stylesheet" href="tampilan.css">
+</head>
+
+<body>
+
+    <header id="beranda">
+        <h1>Matrix Algorithm Analyzer</h1>
+        <p>Perbandingan Algoritma Perkalian Matriks Iteratif dan Strassen</p>
+    </header>
+
+    <nav>
+        <a href="#beranda">Beranda</a>
+        <a href="#algoritma">Algoritma</a>
+        <a href="#simulasi">Simulasi</a>
+        <a href="#tentang">Tentang</a>
+    </nav>
+
+    <div class="container">
+
+        <section class="card">
+            <h2>Selamat Datang!</h2>
+            <p>
+                Website ini terhubung langsung dengan program C++ (<code>main.exe</code>)
+                untuk menganalisis dan membandingkan performa algoritma perkalian matriks
+                <b>Iteratif</b> dan <b>Strassen</b> pada dataset jejaring sosial.
+            </p>
+        </section>
+
+        <section class="card" id="algoritma">
+            <h2>Algoritma yang Dibandingkan</h2>
+
+            <h3>1. Algoritma Iteratif</h3>
+            <p>Menggunakan tiga perulangan bersarang untuk menghitung hasil perkalian dua matriks.</p>
+            <p><b>Kompleksitas waktu: O(n³)</b></p>
+
+            <h3>2. Algoritma Strassen</h3>
+            <p>Menggunakan pendekatan Divide and Conquer dengan memecah matriks menjadi 7 perkalian sub-matriks (M1–M7).</p>
+            <p><b>Kompleksitas waktu: O(n^log₂7)</b></p>
+        </section>
+
+        <section class="card" id="simulasi">
+            <h2>Simulasi Perkalian Matriks (Eksekusi C++)</h2>
+            <p>Unggah file dataset (<code>dataset.txt</code>) untuk dihitung langsung oleh program C++:</p>
+
+            <form action="proses.php" method="POST" enctype="multipart/form-data" style="margin-top: 15px;">
+                <div style="margin-bottom: 12px;">
+                    <label for="dataset"><b>1. Pilih File Dataset (.txt):</b></label><br>
+                    <input type="file" id="dataset" name="dataset" accept=".txt,.edges" required
+                        style="margin-top: 6px; padding: 6px; border: 1px solid #cbdcec; border-radius: 6px; background: #f9fbff;">
+                </div>
+
+                <div style="margin-bottom: 15px;">
+                    <label for="ukuranN"><b>2. Ukuran Matriks (N):</b></label>
+                    <select id="ukuranN" name="ukuranN" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #cbdcec; margin-right: 10px;">
+                        <option value="64">64 x 64</option>
+                        <option value="128">128 x 128</option>
+                        <option value="256">256 x 256</option>
+                        <option value="512" selected>512 x 512 (Full Padding Dataset)</option>
+                    </select>
+
+                    <button type="submit" style="padding: 8px 18px; background-color: #173b5e; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
+                        Hitung via C++
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card" id="tentang">
+            <h2>Tentang Project</h2>
+            <p>Project ini merupakan bagian dari Tugas Besar Analisis Kompleksitas Algoritma.</p>
+            <p>Seluruh perhitungan dijalankan melalui modul <code>matriks.h</code> dan <code>matriks.cpp</code>.</p>
+        </section>
+
+    </div>
+
+    <footer>
+        Tubes Analisis Kompleksitas Algoritma<br>
+        S1 Informatika - Telkom University
+    </footer>
+
+</body>
+</html>

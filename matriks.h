@@ -4,18 +4,18 @@
 #include <string>
 using namespace std;
 
-const int MAX = 64;
+const int MAX = 4096;
 
 struct Matriks {
     int data[MAX][MAX];
     int n;
 };
 
-Matriks buatMatriks(int n);
-Matriks tambahMatriks(Matriks A, Matriks B);
-Matriks kurangMatriks(Matriks A, Matriks B);
-Matriks kaliMatriksIteratif(Matriks A, Matriks B);
-Matriks kaliMatriksRekursif(Matriks A, Matriks B);
-Matriks bacaDataset(string namaFile, int n);
+void buatMatriks(Matriks& M, int n);
+void tambahMatriks(const Matriks& A, const Matriks& B, Matriks& C);
+void kurangMatriks(const Matriks& A, const Matriks& B, Matriks& C);
+void kaliMatriksIteratif(const Matriks& A, const Matriks& B, Matriks& C);
+void kaliMatriksRekursif(const Matriks& A, const Matriks& B, Matriks& C);
+int bacaDataset(string namaFile, Matriks& A, int n);
 
 #endif
