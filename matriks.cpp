@@ -1,19 +1,6 @@
 #include "matriks.h"
 #include <iostream>
 
-Matriks buatMatriks(int n) {
-    Matriks A;
-    A.n = n;
-
-    for (int i = 0; i < n; i++) {
-        for (int j = 0; j < n; j++) {
-            A.data[i][j] = 0;
-        }
-    }
-
-    return A;
-}
-
 
 Matriks tambahMatriks(Matriks A, Matriks B) {
     Matriks C;
