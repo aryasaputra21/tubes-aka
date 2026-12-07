@@ -4,7 +4,7 @@
 #include <string>
 using namespace std;
 
-const int MAX = 4096;
+const int MAX = 512;
 
 struct Matriks {
     int data[MAX][MAX];

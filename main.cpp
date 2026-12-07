@@ -21,7 +21,7 @@ void tampilCuplikanMatriks(const Matriks& M) {
 }
 
 int main(int argc, char* argv[]) {
-    int n = 4096;
+    int n = 512;
     string namaFile = "dataset.txt";
 
     if (argc >= 2) {

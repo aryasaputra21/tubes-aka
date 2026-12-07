@@ -45,7 +45,7 @@ void kaliMatriksRekursif(const Matriks& A, const Matriks& B, Matriks& C) {
     int n = A.n;
     C.n = n;
 
-if (n <= 64) {
+if (n <= 8) {
         kaliMatriksIteratif(A, B, C);
         return;
     }
