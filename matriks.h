@@ -14,8 +14,10 @@ struct Matriks {
 void buatMatriks(Matriks& M, int n);
 void tambahMatriks(const Matriks& A, const Matriks& B, Matriks& C);
 void kurangMatriks(const Matriks& A, const Matriks& B, Matriks& C);
-void kaliMatriksIteratif(const Matriks& A, const Matriks& B, Matriks& C);
-void kaliMatriksRekursif(const Matriks& A, const Matriks& B, Matriks& C);
-int bacaDataset(string namaFile, Matriks& A, int n);
+
+void kaliMatriksIteratif(const Matriks& A, const Matriks& B, Matriks& C, long long& jumlahPerkalian, long long& jumlahTambahKurang);
+void kaliMatriksRekursif(const Matriks& A, const Matriks& B, Matriks& C, long long& jumlahPerkalian, long long& jumlahTambahKurang);
+
+int bacaDataset(string namaFile, Matriks& A, int n, int* jumlahDiabaikan = nullptr);
 
 #endif

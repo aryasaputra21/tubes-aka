@@ -2,8 +2,8 @@
 session_start();
 set_time_limit(300);
 
-if (!isset($_SESSION["riwayat"])) {
-    $_SESSION["riwayat"] = [];
+if (!isset($_SESSION["riwayat_operasi"])) {
+    $_SESSION["riwayat_operasi"] = [];
 }
 if (!isset($_SESSION["dataset_aktif"])) {
     $_SESSION["dataset_aktif"] = "";
@@ -13,18 +13,27 @@ $sudahProses = false;
 $hasilProgram = "";
 $namaFile = $_SESSION["dataset_aktif"];
 $n = 128;
-$waktuIteratif = 0;
-$waktuStrassen = 0;
+
+$mulIteratif = 0;
+$addIteratif = 0;
+$totalIteratif = 0;
+
+$mulStrassen = 0;
+$addStrassen = 0;
+$totalStrassen = 0;
+
+$selisihOperasi = 0;
+$hasilSamaTeks = "";
 $adaDataBaru = false;
 $fileSementara = "dataset_uploaded.txt";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if (isset($_POST["reset_grafik"])) {
-        $_SESSION["riwayat"] = [];
+        $_SESSION["riwayat_operasi"] = [];
     } else {
         $sudahProses = true;
-        $pilihanN = intval($_POST["ukuranN"]);
-        $opsiValid = [16, 32, 64, 128, 256, 512, 1024, 2048, 4096];
+        $pilihanN = isset($_POST["ukuranN"]) ? intval($_POST["ukuranN"]) : 128;
+        $opsiValid = [16, 32, 64, 128, 256, 512];
         if (in_array($pilihanN, $opsiValid)) {
             $n = $pilihanN;
         }
@@ -35,7 +44,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $namaBaru = htmlspecialchars($_FILES["dataset"]["name"]);
             if (move_uploaded_file($_FILES["dataset"]["tmp_name"], $fileSementara)) {
                 if ($_SESSION["dataset_aktif"] !== "" && $_SESSION["dataset_aktif"] !== $namaBaru) {
-                    $_SESSION["riwayat"] = [];
+                    $_SESSION["riwayat_operasi"] = [];
                 }
                 $_SESSION["dataset_aktif"] = $namaBaru;
                 $namaFile = $namaBaru;
@@ -53,22 +62,50 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if ($fileSiap) {
             if (file_exists("main.exe")) {
                 $perintah = "main.exe " . $n . " " . $fileSementara . " 2>&1";
-                $hasilProgram = shell_exec($perintah);
+                $outputMentah = shell_exec($perintah);
 
-                $terbacaIter = preg_match('/Waktu Iteratif[^:]*:\s*([0-9.]+)/', $hasilProgram, $matchIter);
-                $terbacaStras = preg_match('/Waktu Strassen[^:]*:\s*([0-9.]+)/', $hasilProgram, $matchStras);
+                if ($outputMentah === null) {
+                    $hasilProgram = "Error: Gagal menjalankan main.exe.";
+                } else {
+                    $hasilProgram = $outputMentah;
 
-                if ($terbacaIter && $terbacaStras) {
-                    $waktuIteratif = floatval($matchIter[1]);
-                    $waktuStrassen = floatval($matchStras[1]);
-                    $adaDataBaru = true;
+                    $terbacaMulIter = preg_match('/Perkalian Iteratif\s*:\s*(\d+)/', $hasilProgram, $matchMulIter);
+                    $terbacaAddIter = preg_match('/Tambah\/Kurang Iteratif\s*:\s*(\d+)/', $hasilProgram, $matchAddIter);
+                    $terbacaIter = preg_match('/Total Operasi Iteratif\s*:\s*(\d+)/', $hasilProgram, $matchIter);
 
-                    $_SESSION["riwayat"][$n] = [
-                        "label" => $n . "x" . $n,
-                        "iteratif" => $waktuIteratif,
-                        "strassen" => $waktuStrassen
-                    ];
-                    ksort($_SESSION["riwayat"]);
+                    $terbacaMulStras = preg_match('/Perkalian Strassen\s*:\s*(\d+)/', $hasilProgram, $matchMulStras);
+                    $terbacaAddStras = preg_match('/Tambah\/Kurang Strassen\s*:\s*(\d+)/', $hasilProgram, $matchAddStras);
+                    $terbacaStras = preg_match('/Total Operasi Strassen\s*:\s*(\d+)/', $hasilProgram, $matchStras);
+
+                    $terbacaSelisih = preg_match('/Selisih Total Operasi\s*:\s*(\d+)/', $hasilProgram, $matchSelisih);
+                    $terbacaSama = preg_match('/Hasil kedua algoritma\s*:\s*(sama|berbeda)/i', $hasilProgram, $matchSama);
+
+                    if ($terbacaIter && $terbacaStras) {
+                        $mulIteratif = $terbacaMulIter ? intval($matchMulIter[1]) : 0;
+                        $addIteratif = $terbacaAddIter ? intval($matchAddIter[1]) : 0;
+                        $totalIteratif = intval($matchIter[1]);
+
+                        $mulStrassen = $terbacaMulStras ? intval($matchMulStras[1]) : 0;
+                        $addStrassen = $terbacaAddStras ? intval($matchAddStras[1]) : 0;
+                        $totalStrassen = intval($matchStras[1]);
+
+                        $selisihOperasi = $terbacaSelisih
+                            ? intval($matchSelisih[1])
+                            : abs($totalIteratif - $totalStrassen);
+                        $hasilSamaTeks = $terbacaSama ? strtolower($matchSama[1]) : "";
+                        $adaDataBaru = true;
+
+                        $_SESSION["riwayat_operasi"][$n] = [
+                            "label" => $n . "x" . $n,
+                            "iteratif" => $totalIteratif,
+                            "strassen" => $totalStrassen,
+                            "mul_iteratif" => $mulIteratif,
+                            "add_iteratif" => $addIteratif,
+                            "mul_strassen" => $mulStrassen,
+                            "add_strassen" => $addStrassen
+                        ];
+                        ksort($_SESSION["riwayat_operasi"]);
+                    }
                 }
             } else {
                 $hasilProgram = "Error: File main.exe tidak ditemukan.";
@@ -77,7 +114,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 }
 
-$dataGrafik = array_values($_SESSION["riwayat"]);
+$dataGrafik = array_values($_SESSION["riwayat_operasi"]);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -94,7 +131,7 @@ $dataGrafik = array_values($_SESSION["riwayat"]);
 
     <header id="beranda">
         <h1>Matrix Algorithm Analyzer</h1>
-        <p>Perbandingan Algoritma Perkalian Matriks Iteratif dan Strassen</p>
+        <p>Perbandingan Jumlah Operasi Dasar Perkalian Matriks Iteratif dan Strassen</p>
     </header>
 
     <nav>
@@ -110,8 +147,9 @@ $dataGrafik = array_values($_SESSION["riwayat"]);
             <h2>Selamat Datang!</h2>
             <p>
                 Website ini terhubung langsung dengan program C++ (<code>main.exe</code>)
-                untuk menganalisis dan membandingkan performa algoritma perkalian matriks
-                <b>Iteratif</b> dan <b>Strassen</b> pada dataset jejaring sosial.
+                untuk menganalisis dan membandingkan kompleksitas algoritma perkalian matriks
+                <b>Iteratif</b> dan <b>Strassen</b> berdasarkan <b>jumlah operasi dasar aritmetika</b>
+                (perkalian serta penjumlahan/pengurangan) pada dataset jejaring sosial.
             </p>
         </section>
 
@@ -120,16 +158,16 @@ $dataGrafik = array_values($_SESSION["riwayat"]);
 
             <h3>1. Algoritma Iteratif</h3>
             <p>Menggunakan tiga perulangan bersarang untuk menghitung hasil perkalian dua matriks.</p>
-            <p><b>Kompleksitas waktu: O(n³)</b></p>
+            <p><b>Kompleksitas teoretis: O(n³)</b></p>
 
             <h3>2. Algoritma Strassen</h3>
             <p>Menggunakan pendekatan Divide and Conquer dengan memecah matriks menjadi 7 perkalian sub-matriks (M1–M7).</p>
-            <p><b>Kompleksitas waktu: O(n^log₂7)</b></p>
+            <p><b>Kompleksitas teoretis: O(n<sup>log₂7</sup>) ≈ O(n<sup>2.81</sup>)</b></p>
         </section>
 
         <section class="card" id="simulasi">
             <h2>Simulasi Perkalian Matriks (Eksekusi C++)</h2>
-            <p>Unggah file dataset (<code>0.edges</code> atau <code>dataset.txt</code>) lalu pilih berbagai ukuran <b>N</b> secara bergantian untuk memperbarui grafik:</p>
+            <p>Unggah file dataset (<code>0.edges</code> atau <code>dataset.txt</code>) lalu pilih berbagai ukuran <b>N</b> secara bergantian untuk memperbarui grafik jumlah operasi:</p>
 
             <form action="tampilan.php#simulasi" method="POST" enctype="multipart/form-data" style="margin-top: 15px;">
                 <div style="margin-bottom: 12px;">
@@ -171,7 +209,7 @@ $dataGrafik = array_values($_SESSION["riwayat"]);
             <?php if (count($dataGrafik) > 0): ?>
                 <div style="background-color: #ffffff; border: 1px solid #d7e3f1; padding: 20px; border-radius: 8px; margin-top: 20px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                        <h3 style="margin: 0; color: #173b5e;">Visualisasi Perbandingan Waktu Eksekusi (ms)</h3>
+                        <h3 style="margin: 0; color: #173b5e;">Visualisasi Perbandingan Jumlah Operasi Dasar</h3>
                         <form action="tampilan.php#simulasi" method="POST" style="margin: 0;">
                             <button type="submit" name="reset_grafik" value="1"
                                 style="padding: 6px 12px; background-color: #c0392b; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 12px;">
@@ -181,14 +219,47 @@ $dataGrafik = array_values($_SESSION["riwayat"]);
                     </div>
 
                     <?php if ($adaDataBaru): ?>
+                        <div style="overflow-x: auto; margin-bottom: 20px;">
+                            <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                                <thead>
+                                    <tr style="background-color: #173b5e; color: white;">
+                                        <th style="padding: 10px; text-align: left; border: 1px solid #d7e3f1;">Algoritma (<?php echo $n . " x " . $n; ?>)</th>
+                                        <th style="padding: 10px; text-align: right; border: 1px solid #d7e3f1;">Perkalian</th>
+                                        <th style="padding: 10px; text-align: right; border: 1px solid #d7e3f1;">Tambah / Kurang</th>
+                                        <th style="padding: 10px; text-align: right; border: 1px solid #d7e3f1;">Total Operasi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td style="padding: 10px; border: 1px solid #d7e3f1;"><b>Iteratif O(n³)</b></td>
+                                        <td style="padding: 10px; text-align: right; border: 1px solid #d7e3f1;"><?php echo number_format($mulIteratif, 0, ',', '.'); ?></td>
+                                        <td style="padding: 10px; text-align: right; border: 1px solid #d7e3f1;"><?php echo number_format($addIteratif, 0, ',', '.'); ?></td>
+                                        <td style="padding: 10px; text-align: right; border: 1px solid #d7e3f1;"><b><?php echo number_format($totalIteratif, 0, ',', '.'); ?></b></td>
+                                    </tr>
+                                    <tr style="background-color: #f9fbff;">
+                                        <td style="padding: 10px; border: 1px solid #d7e3f1;"><b>Strassen (Divide &amp; Conquer)</b></td>
+                                        <td style="padding: 10px; text-align: right; border: 1px solid #d7e3f1;"><?php echo number_format($mulStrassen, 0, ',', '.'); ?></td>
+                                        <td style="padding: 10px; text-align: right; border: 1px solid #d7e3f1;"><?php echo number_format($addStrassen, 0, ',', '.'); ?></td>
+                                        <td style="padding: 10px; text-align: right; border: 1px solid #d7e3f1;"><b><?php echo number_format($totalStrassen, 0, ',', '.'); ?></b></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <p style="font-size: 13px; color: #24344d; margin-top: 8px;">
+                                Selisih total operasi: <b><?php echo number_format($selisihOperasi, 0, ',', '.'); ?> operasi</b>
+                                <?php if ($hasilSamaTeks !== ""): ?>
+                                    | Validasi hasil kedua algoritma: <b><?php echo htmlspecialchars($hasilSamaTeks); ?></b>
+                                <?php endif; ?>
+                            </p>
+                        </div>
+
                         <div style="margin-bottom: 30px;">
-                            <p style="font-size: 14px; margin-bottom: 8px;"><b>A. Perbandingan Langsung Ukuran <?php echo $n . " x " . $n; ?>:</b></p>
-                            <canvas id="grafikBar" height="100"></canvas>
+                            <p style="font-size: 14px; margin-bottom: 8px;"><b>A. Perbandingan Operasi pada Ukuran <?php echo $n . " x " . $n; ?>:</b></p>
+                            <canvas id="grafikBar" height="110"></canvas>
                         </div>
                     <?php endif; ?>
 
                     <div>
-                        <p style="font-size: 14px; margin-bottom: 8px;"><b>B. Grafik Tren Pertumbuhan Waktu Berdasarkan Ukuran Matriks (N):</b></p>
+                        <p style="font-size: 14px; margin-bottom: 8px;"><b>B. Grafik Tren Pertumbuhan Total Operasi Berdasarkan Ukuran Matriks (N):</b></p>
                         <canvas id="grafikLine" height="120"></canvas>
                     </div>
                 </div>
@@ -215,26 +286,43 @@ $dataGrafik = array_values($_SESSION["riwayat"]);
         const dataIteratif = riwayatData.map(item => item.iteratif);
         const dataStrassen = riwayatData.map(item => item.strassen);
 
+        const formatAngka = (val) => Number(val).toLocaleString('id-ID');
+
         const canvasBar = document.getElementById('grafikBar');
         if (canvasBar) {
             new Chart(canvasBar, {
                 type: 'bar',
                 data: {
-                    labels: ['Iteratif O(n³)', 'Strassen O(n^2.81)'],
-                    datasets: [{
-                        label: 'Waktu Eksekusi (ms)',
-                        data: [<?php echo $waktuIteratif; ?>, <?php echo $waktuStrassen; ?>],
-                        backgroundColor: ['#1f6feb', '#e67e22'],
-                        borderRadius: 6
-                    }]
+                    labels: ['Perkalian', 'Tambah / Kurang', 'Total Operasi'],
+                    datasets: [
+                        {
+                            label: 'Iteratif O(n³)',
+                            data: [<?php echo $mulIteratif; ?>, <?php echo $addIteratif; ?>, <?php echo $totalIteratif; ?>],
+                            backgroundColor: '#1f6feb',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Strassen (Divide & Conquer)',
+                            data: [<?php echo $mulStrassen; ?>, <?php echo $addStrassen; ?>, <?php echo $totalStrassen; ?>],
+                            backgroundColor: '#e67e22',
+                            borderRadius: 6
+                        }
+                    ]
                 },
                 options: {
                     responsive: true,
-                    plugins: { legend: { display: false } },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ctx.dataset.label + ': ' + formatAngka(ctx.parsed.y) + ' operasi'
+                            }
+                        }
+                    },
                     scales: {
                         y: {
                             beginAtZero: true,
-                            title: { display: true, text: 'Waktu (milidetik)' }
+                            title: { display: true, text: 'Jumlah Operasi Dasar' },
+                            ticks: { callback: (value) => formatAngka(value) }
                         }
                     }
                 }
@@ -270,13 +358,21 @@ $dataGrafik = array_values($_SESSION["riwayat"]);
                 },
                 options: {
                     responsive: true,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ctx.dataset.label + ': ' + formatAngka(ctx.parsed.y) + ' operasi'
+                            }
+                        }
+                    },
                     scales: {
                         x: {
                             title: { display: true, text: 'Ukuran Matriks (N x N)' }
                         },
                         y: {
                             beginAtZero: true,
-                            title: { display: true, text: 'Waktu Eksekusi (ms)' }
+                            title: { display: true, text: 'Total Operasi Dasar' },
+                            ticks: { callback: (value) => formatAngka(value) }
                         }
                     }
                 }
