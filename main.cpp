@@ -1,13 +1,13 @@
-#include <iomanip>
 #include <iostream>
 #include <string>
-
+#include <ctime>
+#include <iomanip>
 #include "matriks.h"
 
 using namespace std;
 
 void tampilCuplikanMatriks(const Matriks& M) {
-    const int batas = M.n < 16 ? M.n : 16;
+    int batas = M.n < 16 ? M.n : 16;
 
     for (int i = 0; i < batas; i++) {
         for (int j = 0; j < batas; j++) {
@@ -17,199 +17,108 @@ void tampilCuplikanMatriks(const Matriks& M) {
     }
 }
 
-static bool ukuranDidukung(int n) {
-    return n >= 1 && n <= MAX && (n & (n - 1)) == 0;
+int ubahKeAngka(string teks) {
+    if (teks.empty()) {
+        return -1;
+    }
+
+    int hasil = 0;
+    for (int i = 0; i < (int)teks.length(); i++) {
+        if (teks[i] < '0' || teks[i] > '9') {
+            return -1;
+        }
+        hasil = hasil * 10 + (teks[i] - '0');
+        if (hasil > MAX) {
+            return -1;
+        }
+    }
+    return hasil;
 }
 
-static bool parseUkuran(const char* teks, int& n) {
-    try {
-        size_t parsed = 0;
-        n = stoi(teks, &parsed);
-        return parsed == string(teks).size();
-    } catch (...) {
+bool cekPangkatDua(int n) {
+    if (n < 1 || n > MAX) {
         return false;
     }
+    while (n % 2 == 0) {
+        n = n / 2;
+    }
+    return n == 1;
 }
 
-static void cetakMatriksJson(const Matriks& M) {
-    cout << '[';
-    for (int i = 0; i < M.n; ++i) {
-        if (i) cout << ',';
-        cout << '[';
-        for (int j = 0; j < M.n; ++j) {
-            if (j) cout << ',';
-            cout << M.data[i][j];
-        }
-        cout << ']';
-    }
-    cout << ']';
-}
-
-static int jalankanJson(int argc, char* argv[]) {
-    if (argc != 4) {
-        cerr << "Penggunaan: main.exe --json <ukuran> <path-dataset>" << endl;
-        return 2;
-    }
-
-    int n = 0;
-    if (!parseUkuran(argv[2], n)) {
-        cerr << "Ukuran matriks harus berupa bilangan bulat." << endl;
-        return 2;
-    }
-
-    if (!ukuranDidukung(n)) {
-        cerr << "Ukuran matriks harus pangkat dua antara 1 sampai " << MAX << "." << endl;
-        return 2;
-    }
-
-    static Matriks A;
-    static Matriks iterative;
-    static Matriks strassen;
-    int ignoredRows = 0;
-
-    const int validRows = bacaDataset(argv[3], A, n, &ignoredRows);
-
-    if (validRows == -1) {
-        cerr << "Gagal membuka atau membaca file dataset." << endl;
-        return 3;
-    }
-
-    long long mulIteratif = 0;
-    long long addIteratif = 0;
-    kaliMatriksIteratif(A, A, iterative, mulIteratif, addIteratif);
-
-    long long mulStrassen = 0;
-    long long addStrassen = 0;
-    kaliMatriksRekursif(A, A, strassen, mulStrassen, addStrassen);
-
-    const long long totalIteratif = mulIteratif + addIteratif;
-    const long long totalStrassen = mulStrassen + addStrassen;
-    const long long selisihOperasi = totalIteratif > totalStrassen
-        ? totalIteratif - totalStrassen
-        : totalStrassen - totalIteratif;
-
-    bool equal = true;
-    for (int i = 0; i < n && equal; ++i) {
-        for (int j = 0; j < n; ++j) {
-            if (iterative.data[i][j] != strassen.data[i][j]) {
-                equal = false;
-                break;
+bool cekMatriksSama(const Matriks& A, const Matriks& B, int n) {
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            if (A.data[i][j] != B.data[i][j]) {
+                return false;
             }
         }
     }
-
-    string fewer = "tied";
-    if (totalIteratif < totalStrassen) {
-        fewer = "iterative";
-    } else if (totalStrassen < totalIteratif) {
-        fewer = "strassen";
-    }
-
-    cout << setprecision(12)
-         << "{\"status\":\"ok\",\"size\":" << n
-         << ",\"validEdges\":" << validRows
-         << ",\"ignoredRows\":" << ignoredRows
-         << ",\"operations\":{\"iterative\":{\"multiplications\":" << mulIteratif
-         << ",\"addSub\":" << addIteratif
-         << ",\"total\":" << totalIteratif
-         << "},\"strassen\":{\"multiplications\":" << mulStrassen
-         << ",\"addSub\":" << addStrassen
-         << ",\"total\":" << totalStrassen << "}}"
-         << ",\"operationDifference\":" << selisihOperasi
-         << ",\"fewerOperations\":\"" << fewer << "\",\"percentDifference\":";
-
-    const long long maxTotal = totalIteratif > totalStrassen ? totalIteratif : totalStrassen;
-    if (maxTotal == 0) {
-        cout << "null";
-    } else {
-        cout << ((double)selisihOperasi / (double)maxTotal * 100.0);
-    }
-
-    cout << ",\"matricesEqual\":" << (equal ? "true" : "false")
-         << ",\"results\":{\"iterative\":";
-
-    cetakMatriksJson(iterative);
-
-    cout << ",\"strassen\":";
-
-    cetakMatriksJson(strassen);
-
-    cout << "}}" << endl;
-
-    return 0;
+    return true;
 }
 
 int main(int argc, char* argv[]) {
-    if (argc > 1 && string(argv[1]) == "--json") {
-        return jalankanJson(argc, argv);
-    }
-
-    int n = 512;
+    int n = 64;
     string namaFile = "dataset.txt";
 
     if (argc >= 2) {
-        if (!parseUkuran(argv[1], n)) {
-            cerr << "Ukuran matriks harus berupa bilangan bulat." << endl;
-            return 2;
-        }
+        n = ubahKeAngka(argv[1]);
+    }
+    if (argc >= 3) {
+        namaFile = argv[2];
     }
 
-    if (argc >= 3) namaFile = argv[2];
-
-    if (!ukuranDidukung(n)) {
-        cerr << "Ukuran matriks harus pangkat dua antara 1 sampai " << MAX << "." << endl;
-        return 2;
+    if (!cekPangkatDua(n)) {
+        cout << "Error: Ukuran matriks harus pangkat 2 (1 sampai " << MAX << ")." << endl;
+        return 1;
     }
 
     static Matriks A;
     static Matriks hasilIteratif;
     static Matriks hasilRekursif;
-    int ignoredRows = 0;
+    int jumlahDiabaikan = 0;
 
-    const int jumlahEdge = bacaDataset(namaFile, A, n, &ignoredRows);
-
+    int jumlahEdge = bacaDataset(namaFile, A, n, jumlahDiabaikan);
     if (jumlahEdge == -1) {
-        cerr << "Error: Gagal membuka file dataset (" << namaFile << ")." << endl;
+        cout << "Error: Gagal membuka file dataset (" << namaFile << ")." << endl;
         return 1;
     }
 
-    long long mulIteratif = 0;
-    long long addIteratif = 0;
-    kaliMatriksIteratif(A, A, hasilIteratif, mulIteratif, addIteratif);
+    clock_t mulaiIteratif = clock();
+    kaliMatriksIteratif(A, A, hasilIteratif);
+    clock_t selesaiIteratif = clock();
+    double durasiIteratif = (double)(selesaiIteratif - mulaiIteratif) * 1000.0 / CLOCKS_PER_SEC;
 
-    long long mulStrassen = 0;
-    long long addStrassen = 0;
-    kaliMatriksRekursif(A, A, hasilRekursif, mulStrassen, addStrassen);
+    clock_t mulaiRekursif = clock();
+    kaliMatriksRekursif(A, A, hasilRekursif);
+    clock_t selesaiRekursif = clock();
+    double durasiRekursif = (double)(selesaiRekursif - mulaiRekursif) * 1000.0 / CLOCKS_PER_SEC;
 
-    const long long totalIteratif = mulIteratif + addIteratif;
-    const long long totalStrassen = mulStrassen + addStrassen;
-    const long long selisihOperasi = totalIteratif > totalStrassen
-        ? totalIteratif - totalStrassen
-        : totalStrassen - totalIteratif;
-
-    bool hasilSama = true;
-    for (int i = 0; i < n && hasilSama; ++i) {
-        for (int j = 0; j < n; ++j) {
-            if (hasilIteratif.data[i][j] != hasilRekursif.data[i][j]) {
-                hasilSama = false;
-                break;
-            }
-        }
+    double selisih = durasiIteratif - durasiRekursif;
+    if (selisih < 0) {
+        selisih = selisih * -1;
     }
 
-    cout << "Total Edge Terbaca      : " << jumlahEdge << " baris relasi" << endl
-         << "Relasi Diabaikan        : " << ignoredRows << " baris" << endl
-         << "Ukuran Matriks (N)      : " << n << " x " << n << endl
-         << "Perkalian Iteratif      : " << mulIteratif << " operasi" << endl
-         << "Tambah/Kurang Iteratif  : " << addIteratif << " operasi" << endl
-         << "Total Operasi Iteratif  : " << totalIteratif << " operasi" << endl
-         << "Perkalian Strassen      : " << mulStrassen << " operasi" << endl
-         << "Tambah/Kurang Strassen  : " << addStrassen << " operasi" << endl
-         << "Total Operasi Strassen  : " << totalStrassen << " operasi" << endl
-         << "Selisih Total Operasi   : " << selisihOperasi << " operasi" << endl
-         << "Hasil kedua algoritma   : " << (hasilSama ? "sama" : "berbeda") << endl
-         << endl << "Cuplikan Matriks Hasil A x A (maksimal 16x16):" << endl;
+    bool sama = cekMatriksSama(hasilIteratif, hasilRekursif, n);
 
+    cout << fixed << setprecision(4);
+    cout << "Total Edge Terbaca   : " << jumlahEdge << " baris relasi" << endl;
+    cout << "Relasi Diabaikan     : " << jumlahDiabaikan << " baris" << endl;
+    cout << "Ukuran Matriks (N)   : " << n << " x " << n << endl;
+    cout << "Waktu Iteratif O(n^3): " << durasiIteratif << " ms" << endl;
+    cout << "Waktu Strassen       : " << durasiRekursif << " ms" << endl;
+    cout << "Perbandingan         : ";
+
+    if (durasiRekursif < durasiIteratif) {
+        cout << "Strassen lebih cepat " << selisih << " ms" << endl;
+    } else if (durasiIteratif < durasiRekursif) {
+        cout << "Iteratif lebih cepat " << selisih << " ms" << endl;
+    } else {
+        cout << "Seri (waktu sama)" << endl;
+    }
+
+    cout << "Hasil kedua algoritma: " << (sama ? "sama" : "berbeda") << endl;
+    cout << endl;
+    cout << "Cuplikan Matriks Hasil A x A (maksimal 16x16):" << endl;
     tampilCuplikanMatriks(hasilRekursif);
 
     return 0;
